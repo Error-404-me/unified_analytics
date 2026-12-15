@@ -66,7 +66,8 @@ describe('authentication', { skip: !canRunDbTests }, () => {
     });
 
     it('lets only ONE of two simultaneous requests create the admin', async () => {
-      const results = await Promise.all([init(valid), init({ ...valid, email: 'other@example.com' })]);
+      // Same payload twice: whichever wins, the admin that exists is the one later tests log in as.
+      const results = await Promise.all([init(valid), init(valid)]);
       const codes = results.map((r) => r.statusCode).sort();
       assert.deepEqual(codes, [201, 409]);
     });

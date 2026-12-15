@@ -28,7 +28,7 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
     if (!tracking) throw unauthorized('Invalid API key.', 'INVALID_API_KEY');
 
     const body = parseInput(collectEnvelopeSchema, request.body);
-    const result = await ingestEvents(app.db, {
+    const { stored, ...result } = await ingestEvents(app.db, {
       project: tracking.project,
       anonymousId: body.anonymousId,
       context: body.context,
@@ -37,6 +37,14 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
       origin: request.headers.origin,
       events: body.events,
     });
+
+    // The transaction has committed, so what we announce is really stored. A failure to
+    // notify watchers must never turn a successful collection into an error.
+    try {
+      app.realtime.publish(tracking.project.id, stored);
+    } catch (error) {
+      request.log.warn({ err: error }, 'realtime publish failed');
+    }
 
     reply.header('Cache-Control', 'no-store');
     return reply.code(202).send(result);

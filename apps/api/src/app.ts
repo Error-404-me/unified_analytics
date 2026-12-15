@@ -4,12 +4,15 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { Env } from './config/env.js';
 import { apiKeyRoutes, trackingKeyRoutes } from './modules/api-keys/routes.js';
+import { analyticsRoutes } from './modules/analytics/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { eventRoutes } from './modules/events/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { projectRoutes } from './modules/projects/routes.js';
 import authPlugin from './plugins/auth.js';
 import dbPlugin from './plugins/db.js';
+import { realtimeRoutes } from './modules/realtime/routes.js';
+import realtimePlugin from './plugins/realtime.js';
 import trackingPlugin from './plugins/tracking.js';
 import { AppError } from './utils/errors.js';
 
@@ -98,6 +101,7 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   await app.register(dbPlugin, { env });
   await app.register(authPlugin, { env });
   await app.register(trackingPlugin);
+  await app.register(realtimePlugin);
 
   // --- Feature modules ------------------------------------------------------
   await app.register(healthRoutes);
@@ -106,6 +110,8 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   await app.register(apiKeyRoutes, { prefix: '/projects/:projectId/api-keys' });
   await app.register(trackingKeyRoutes, { prefix: '/v1' });
   await app.register(eventRoutes, { prefix: '/v1' });
+  await app.register(analyticsRoutes);
+  await app.register(realtimeRoutes);
   // Phase 5: analytics. Phase 6: realtime.
 
   return app;

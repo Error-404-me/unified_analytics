@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unified Analytics SDK demo</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+      nav a, button { margin-right: .75rem; }
+      code { background: #eee; padding: .1rem .3rem; border-radius: 3px; }
+      #status { margin-top: 1rem; color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>SDK demo</h1>
+    <p>Replace <code>YOUR_TRACKING_KEY</code> below with a key from <code>POST /projects/:id/api-keys</code>. The project's
+       allowed origins must include <code>http://localhost:5173</code>.</p>
+    <nav>
+      <a href="/" id="home">Home</a>
+      <a href="/pricing" id="pricing">Pricing</a>
+      <a href="/about" id="about">About</a>
+    </nav>
+    <p>
+      <button data-ua-event="signup_clicked" data-ua-prop-plan="pro">Sign up (auto-tracked click)</button>
+      <button id="custom">Send custom event</button>
+      <button id="consent">Grant consent</button>
+    </p>
+    <p id="status">Open the browser console to see what the SDK does (debug is on).</p>
+
+    <!-- Consent is required in this demo: nothing is sent until "Grant consent" is pressed. -->
+    <script
+      src="/ua.min.js"
+      data-api-key="ua_5crxymez_3irEIpnZTsZihMrk5xGKsoaCGE5idd8ZvxNeYCL3fQ4"
+      data-endpoint="http://localhost:3000"
+      data-auto-clicks="true"
+      data-require-consent="true"
+      data-debug="true"
+    ></script>
+    <script>
+      // Turn the links into single-page-app navigation so you can see SPA page views.
+      document.querySelectorAll('nav a').forEach((a) =>
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          history.pushState({}, '', a.getAttribute('href'));
+        }),
+      );
+      document.getElementById('custom').onclick = () => UnifiedAnalytics.track('custom_clicked', { from: 'demo' });
+      document.getElementById('consent').onclick = () => {
+        UnifiedAnalytics.grantConsent();
+        UnifiedAnalytics.page(); // record the page the visitor is on now
+        document.getElementById('status').textContent = 'Consent granted. Events are now sent every few seconds.';
+      };
+    </script>
+  </body>
+</html>

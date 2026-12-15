@@ -1,0 +1,28 @@
+{
+  "name": "@unified-analytics/web-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser SDK for the Unified Analytics Platform. No runtime dependencies.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,23 +1,24 @@
 {
-  "name": "unified-analytics",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Private, self-hosted analytics platform for websites and mobile apps.",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "engines": {
-    "node": ">=24.7"
-  },
-  "scripts": {
-    "dev": "npm run dev -w @unified-analytics/api",
-    "build": "npm run build -w @unified-analytics/api",
-    "start": "npm run start -w @unified-analytics/api",
-    "typecheck": "npm run typecheck -w @unified-analytics/api",
-    "test": "npm run test -w @unified-analytics/api",
-    "db:generate": "npm run db:generate -w @unified-analytics/api --",
-    "db:migrate": "npm run db:migrate -w @unified-analytics/api",
-    "db:studio": "npm run db:studio -w @unified-analytics/api"
-  }
+    "name":  "unified-analytics",
+    "version":  "0.1.0",
+    "private":  true,
+    "description":  "Private, self-hosted analytics platform for websites and mobile apps.",
+    "workspaces":  [
+                       "apps/*",
+                       "packages/*"
+                   ],
+    "engines":  {
+                    "node":  "\u003e=24.7"
+                },
+    "scripts":  {
+                    "dev":  "npm run dev -w @unified-analytics/api",
+                    "build":  "npm run build -w @unified-analytics/api",
+                    "start":  "npm run start -w @unified-analytics/api",
+                    "typecheck":  "npm run typecheck -w @unified-analytics/api \u0026\u0026 npm run typecheck -w @unified-analytics/web-sdk",
+                    "test":  "npm run test -w @unified-analytics/api \u0026\u0026 npm run test -w @unified-analytics/web-sdk",
+                    "db:generate":  "npm run db:generate -w @unified-analytics/api --",
+                    "db:migrate":  "npm run db:migrate -w @unified-analytics/api",
+                    "db:studio":  "npm run db:studio -w @unified-analytics/api",
+                    "build:sdk":  "npm run build -w @unified-analytics/web-sdk"
+                }
 }

@@ -19,6 +19,17 @@ export interface RejectedEvent {
   message: string;
 }
 
+/** An event that was newly stored, in the shape the live dashboard needs. Never includes properties. */
+export interface StoredEvent {
+  projectId: string;
+  type: string;
+  name: string;
+  path: string | null;
+  occurredAt: string;
+  visitorId: string;
+  sessionId: string;
+}
+
 export interface IngestResult {
   /** Newly stored events. */
   accepted: number;
@@ -26,6 +37,11 @@ export interface IngestResult {
   duplicates: number;
   /** Events refused permanently. Do not retry these. */
   rejected: RejectedEvent[];
+  /**
+   * The newly stored events, for internal publishing to the live dashboard.
+   * The route removes this field: it is not part of the HTTP response.
+   */
+  stored: StoredEvent[];
 }
 
 export interface IngestInput {
@@ -231,7 +247,7 @@ export async function ingestEvents(db: Database, input: IngestInput, now = new D
     seen.add(ev.eventId);
     return true;
   });
-  if (unique.length === 0) return { accepted: 0, duplicates, rejected };
+  if (unique.length === 0) return { accepted: 0, duplicates, rejected, stored: [] };
 
   unique.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime() || a.index - b.index);
   const firstAt = unique[0]!.occurredAt;
@@ -250,7 +266,7 @@ export async function ingestEvents(db: Database, input: IngestInput, now = new D
 
     // --- Cheap early exit: a pure retry must not touch visitors at all (no phantom visitors) ---
     const storedBefore = await storedAmong(unique);
-    if (storedBefore.size === unique.length) return { accepted: 0, duplicates: storedBefore.size };
+    if (storedBefore.size === unique.length) return { accepted: 0, duplicates: storedBefore.size, stored: [] };
 
     // --- Visitor: find or create, refreshing "last seen" and device details ---
     const [visitor] = await tx
@@ -286,7 +302,7 @@ export async function ingestEvents(db: Database, input: IngestInput, now = new D
     //     visitor's row is locked, so a concurrent identical request cannot slip through. ---
     const alreadyStored = await storedAmong(unique);
     const fresh = unique.filter((ev) => !alreadyStored.has(ev.eventId));
-    if (fresh.length === 0) return { accepted: 0, duplicates: alreadyStored.size };
+    if (fresh.length === 0) return { accepted: 0, duplicates: alreadyStored.size, stored: [] };
 
     // --- Sessions near this batch (the only ones that could match) ---
     const freshFirst = fresh[0]!.occurredAt.getTime();
@@ -413,11 +429,23 @@ export async function ingestEvents(db: Database, input: IngestInput, now = new D
         .where(eq(sessions.id, s.id));
     }
 
+    const stored: StoredEvent[] = fresh
+      .filter((ev) => storedIds.has(ev.eventId))
+      .map((ev) => ({
+        projectId: project.id,
+        type: ev.type,
+        name: ev.name,
+        path: ev.path ?? null,
+        occurredAt: ev.occurredAt.toISOString(),
+        visitorId,
+        sessionId: assignment.get(ev)!.id,
+      }));
     return {
       accepted: storedIds.size,
       duplicates: alreadyStored.size + (fresh.length - storedIds.size),
+      stored,
     };
   });
 
-  return { accepted: outcome.accepted, duplicates: duplicates + outcome.duplicates, rejected };
+  return { accepted: outcome.accepted, duplicates: duplicates + outcome.duplicates, rejected, stored: outcome.stored };
 }

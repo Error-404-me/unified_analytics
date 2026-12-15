@@ -50,6 +50,10 @@ const envSchema = z.object({
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
   /** Per-IP limit (per RATE_LIMIT_WINDOW) for POST /v1/collect. Busy sites may raise it. */
   COLLECT_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
+  /** Most simultaneous dashboard WebSocket connections (GET /realtime). */
+  REALTIME_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(10_000).default(50),
+  /** How often "active visitors" is recomputed for projects someone is watching. */
+  REALTIME_ACTIVE_INTERVAL_MS: z.coerce.number().int().min(250).max(60_000).default(5000),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
 });
