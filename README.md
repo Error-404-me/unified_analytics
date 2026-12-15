@@ -2,7 +2,7 @@
 
 A private, self-hosted analytics system for monitoring visitors, sessions, events and live activity across your own websites and mobile apps from one dashboard.
 
-**Status: Phases 1 to 5 complete.** Nothing beyond the items marked ✅ exists yet.
+**Status: Phases 1 to 7 complete.** Nothing beyond the items marked ✅ exists yet.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -11,8 +11,8 @@ A private, self-hosted analytics system for monitoring visitors, sessions, event
 | 3 | Event collection (`POST /v1/collect`, visitors, sessions, dedupe) | ✅ implemented and tested |
 | 4 | Web SDK (`packages/web-sdk`) | ? implemented and tested |
 | 5 | Analytics engine (`/projects/:id/analytics/*`) | ✅ implemented and tested |
-| 6 | Realtime (WebSockets) | not started |
-| 7 | React dashboard | not started |
+| 6 | Realtime (`GET /realtime` WebSocket) | ✅ implemented and tested |
+| 7 | React dashboard (`apps/dashboard`) | ✅ implemented and tested |
 | 8 | Mobile SDKs | not started |
 | 9 | Deployment and optimization | not started |
 
@@ -107,6 +107,8 @@ Invoke-RestMethod http://localhost:3001/health/db | ConvertTo-Json -Depth 5
 - [Event collection: hands-on tour (Phase 3)](docs/PHASE-3-SETUP-WINDOWS.md)
 - [Web SDK: hands-on tour (Phase 4)](docs/PHASE-4-SETUP-WINDOWS.md)
 - [Analytics endpoints: hands-on tour (Phase 5)](docs/PHASE-5-SETUP-WINDOWS.md)
+- [Realtime (WebSocket): hands-on tour (Phase 6)](docs/PHASE-6-SETUP-WINDOWS.md)
+- [Dashboard: run it and tour it (Phase 7)](docs/PHASE-7-SETUP-WINDOWS.md)
 - [Database design](docs/DATABASE.md)
 - [API reference](docs/API.md)
 

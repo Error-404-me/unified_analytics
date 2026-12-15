@@ -18,7 +18,7 @@ Expected: no type errors, and `ℹ pass 167`, `ℹ fail 0`.
 Start the API in one terminal (`npm run dev -w apps/api`). In a second terminal, log in and create a key (replace the email/password with yours; the project name is up to you):
 
 ```powershell
-$api = 'http://localhost:3000'
+$api = 'http://localhost:3001'
 $login = Invoke-RestMethod -Method Post "$api/auth/login" -ContentType 'application/json' `
   -Body (@{ email = 'you@example.com'; password = 'YOUR-PASSWORD' } | ConvertTo-Json)
 $h = @{ Authorization = "Bearer $($login.accessToken)" }

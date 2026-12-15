@@ -14,11 +14,13 @@
                     "dev":  "npm run dev -w @unified-analytics/api",
                     "build":  "npm run build -w @unified-analytics/api",
                     "start":  "npm run start -w @unified-analytics/api",
-                    "typecheck":  "npm run typecheck -w @unified-analytics/api \u0026\u0026 npm run typecheck -w @unified-analytics/web-sdk",
-                    "test":  "npm run test -w @unified-analytics/api \u0026\u0026 npm run test -w @unified-analytics/web-sdk",
+                    "typecheck":  "npm run typecheck -w @unified-analytics/api \u0026\u0026 npm run typecheck -w @unified-analytics/web-sdk && npm run typecheck -w @unified-analytics/dashboard",
+                    "test":  "npm run test -w @unified-analytics/api \u0026\u0026 npm run test -w @unified-analytics/web-sdk && npm run test -w @unified-analytics/dashboard",
                     "db:generate":  "npm run db:generate -w @unified-analytics/api --",
                     "db:migrate":  "npm run db:migrate -w @unified-analytics/api",
                     "db:studio":  "npm run db:studio -w @unified-analytics/api",
-                    "build:sdk":  "npm run build -w @unified-analytics/web-sdk"
+                    "build:sdk":  "npm run build -w @unified-analytics/web-sdk",
+                    "dev:dashboard":  "npm run dev -w @unified-analytics/dashboard",
+                    "build:dashboard":  "npm run build -w @unified-analytics/dashboard"
                 }
 }

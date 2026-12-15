@@ -55,7 +55,10 @@ class Client {
       };
       const timer = setTimeout(() => {
         cleanup();
-        reject(new Error(`timed out waiting for a message; got ${JSON.stringify(this.messages)}`));
+        const counts: Record<string, number> = {};
+        for (const m of this.messages) counts[m.type] = (counts[m.type] ?? 0) + 1;
+        const errors = this.messages.filter((m) => m.type === 'error');
+        reject(new Error(`timed out waiting for a message; received ${JSON.stringify(counts)} errors=${JSON.stringify(errors)} closed=${JSON.stringify(this.closed)}`));
       }, timeoutMs);
       const cleanup = () => {
         clearTimeout(timer);
@@ -145,22 +148,26 @@ describe('realtime (WebSocket)', { skip: !canRunDbTests }, () => {
   });
 
   /** Raw HTTP upgrade request, so tests can set an Origin header and read the refusal status. */
-  function rawUpgrade(origin?: string, base = httpBase): Promise<{ status: number; socket?: import('node:net').Socket }> {
+  function rawUpgrade(origin?: string, base = httpBase): Promise<{ status: number; error?: string; socket?: import('node:net').Socket }> {
     return new Promise((resolve, reject) => {
       const url = new URL(base);
       const req = http.request({
-        host: url.hostname, port: url.port, path: '/realtime',
+        host: url.hostname, port: url.port, path: '/realtime', agent: false, // never reuse a connection the server closed
         headers: {
           Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13',
           'Sec-WebSocket-Key': randomBytes(16).toString('base64'), ...(origin && { Origin: origin }),
         },
       });
-      req.on('response', (res) => { res.resume(); resolve({ status: res.statusCode ?? 0 }); });
+      req.on('response', (res) => {
+        res.on('error', () => undefined); // the server may reset the connection after refusing
+        res.resume();
+        resolve({ status: res.statusCode ?? 0 });
+      });
       req.on('upgrade', (res, socket) => {
         socket.on('error', () => undefined); // the test destroys it; a reset is expected
         resolve({ status: res.statusCode ?? 0, socket });
       });
-      req.on('error', reject);
+      req.on('error', (error) => resolve({ status: -1, error: (error as NodeJS.ErrnoException).code }));
       req.end();
     });
   }
@@ -381,7 +388,7 @@ describe('realtime (WebSocket)', { skip: !canRunDbTests }, () => {
       const ids: string[] = [];
       for (let i = 0; i < 20; i++) ids.push((await makeProject(`Bulk ${i}`)).id);
       for (const id of ids) client.send({ type: 'subscribe', projectId: id });
-      await client.waitFor((m) => m.type === 'subscribed' && m.projectId === ids[19]);
+      await client.waitFor((m) => m.type === 'subscribed' && client.of('subscribed').length >= 20, 5000);
       client.send({ type: 'subscribe', projectId: web.id });
       assert.equal((await client.waitFor((m) => m.type === 'error')).code, 'TOO_MANY_SUBSCRIPTIONS');
     });

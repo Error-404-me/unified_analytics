@@ -325,3 +325,33 @@ describe('privacy controls', () => {
     assert.equal(t.calls[1]!.body.anonymousId, t.calls[0]!.body.anonymousId, 'id is stable within the page');
   });
 });
+
+describe('mobile events', () => {
+  it('sends screen views with the screen name as the path, untouched', async () => {
+    const t = setup();
+    t.client.screen('  Checkout/Payment?step=2 ');
+    await t.client.flush();
+    const e = t.calls[0]!.body.events[0]!;
+    assert.equal(e.type, 'screen_view');
+    assert.equal(e.name, 'screen_view');
+    assert.equal(e.path, 'Checkout/Payment?step=2'); // trimmed only: the server decides what to keep
+  });
+
+  it('sends lifecycle events and ignores empty names', async () => {
+    const t = setup();
+    t.client.lifecycle('app_opened');
+    t.client.lifecycle('   ');
+    t.client.screen('');
+    await t.client.flush();
+    assert.equal(t.calls[0]!.body.events.length, 1);
+    assert.equal(t.calls[0]!.body.events[0]!.type, 'app_lifecycle');
+    assert.equal(t.calls[0]!.body.events[0]!.name, 'app_opened');
+  });
+
+  it('merges device context with the language', async () => {
+    const t = setup({}, { context: () => ({ os: 'Android', osVersion: '14', deviceType: 'mobile', appVersion: '2.3.1' }) });
+    t.client.track('x');
+    await t.client.flush();
+    assert.deepEqual(t.calls[0]!.body.context, { os: 'Android', osVersion: '14', deviceType: 'mobile', appVersion: '2.3.1', language: 'en-US' });
+  });
+});

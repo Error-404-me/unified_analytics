@@ -19,6 +19,16 @@ export interface WireEvent {
   properties?: Record<string, unknown>;
 }
 
+export interface WireContext {
+  deviceType?: 'desktop' | 'mobile' | 'tablet' | 'tv' | 'other';
+  os?: string;
+  osVersion?: string;
+  browser?: string;
+  browserVersion?: string;
+  appVersion?: string;
+  language?: string;
+}
+
 export interface KV {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -51,6 +61,8 @@ export interface Env {
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(handle: unknown): void;
   language?(): string | undefined;
+  /** Device details for mobile SDKs (os, osVersion, deviceType, appVersion). Sent with every batch. */
+  context?(): Omit<WireContext, 'language'>;
   /** True when the browser asks not to be tracked (Do Not Track / Global Privacy Control). */
   doNotTrack?(): boolean;
 }
@@ -81,6 +93,10 @@ export interface Options {
 export interface Client {
   track(name: string, properties?: Record<string, unknown>): void;
   page(path: string, extra?: PageExtra): void;
+  /** Mobile: a screen was shown. The screen name is the path; it is kept as written. */
+  screen(name: string, properties?: Record<string, unknown>): void;
+  /** Mobile: an app lifecycle event such as `app_opened` or `app_backgrounded`. */
+  lifecycle(name: string, properties?: Record<string, unknown>): void;
   flush(opts?: { keepalive?: boolean }): Promise<void>;
   /** Save unsent events and try to send them while the page is closing. */
   flushOnExit(): void;
@@ -311,7 +327,9 @@ export function createClient(options: Options, env: Env): Client {
 
   const send = async (batch: WireEvent[], keepalive: boolean): Promise<SendResult> => {
     const language = env.language?.();
-    const context = language && LANGUAGE_PATTERN.test(language) ? { language } : undefined;
+    const device = env.context?.() ?? {};
+    const merged: WireContext = { ...device, ...(language && LANGUAGE_PATTERN.test(language) && { language }) };
+    const context = Object.keys(merged).length > 0 ? merged : undefined;
     let response: FetchResponse;
     try {
       response = await env.fetch(url, {
@@ -403,6 +421,22 @@ export function createClient(options: Options, env: Env): Client {
     page(path, extra = {}) {
       const clean = (path.split(/[?#]/)[0] ?? '').trim() || '/';
       enqueue(build('page_view', 'page_view', { ...extra, path: clean.slice(0, 2048) }));
+    },
+    screen(name, properties) {
+      const trimmed = typeof name === 'string' ? name.trim().slice(0, 100) : '';
+      if (!trimmed) {
+        log('screen() needs a screen name');
+        return;
+      }
+      enqueue(build('screen_view', 'screen_view', { path: trimmed, properties }));
+    },
+    lifecycle(name, properties) {
+      const trimmed = typeof name === 'string' ? name.trim().slice(0, 100) : '';
+      if (!trimmed) {
+        log('lifecycle() needs an event name');
+        return;
+      }
+      enqueue(build('app_lifecycle', trimmed, { properties }));
     },
     flush,
     flushOnExit() {

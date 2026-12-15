@@ -1,0 +1,28 @@
+{
+  "name": "@unified-analytics/react-native-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React Native SDK for the Unified Analytics Platform (Android and iOS apps written in React Native).",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@unified-analytics/web-sdk": "0.1.0"
+  },
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": ">=1.17.0",
+    "react-native": ">=0.70.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.0"
+  }
+}

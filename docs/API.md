@@ -42,6 +42,7 @@ Common codes: `VALIDATION_ERROR` 400 · `INVALID_TOKEN` 401 · `FORBIDDEN`/`INVA
 | 2 | `GET /v1/verify` | `x-api-key` | Validate a tracking key |
 | 3 | `POST /v1/collect` | `x-api-key` | Submit a batch of events |
 | 5 | `GET /analytics/overview`, `GET /projects/:id/analytics/*` | access token | Reports (see Analytics section) |
+| 6 | `GET /realtime` (WebSocket) | access token, sent as first message | Live events and active visitors |
 
 Cross-cutting: security headers (Helmet), CORS limited to `CORS_ORIGINS`, global rate limit, stricter limit on auth routes (`AUTH_RATE_LIMIT_MAX`), body limit (`BODY_LIMIT_BYTES`, `413`), and `Authorization`/`Cookie`/`x-api-key`/`x-init-token` headers redacted from logs.
 
@@ -224,10 +225,41 @@ Unknown query parameters are rejected, so typos do not silently change results.
 
 ---
 
-## Planned (NOT implemented yet)
+## Realtime (Phase 6): `GET /realtime` (WebSocket)
 
-| Phase | Area | Endpoints (planned) |
-|---|---|---|
-| 6 | Realtime | `GET /realtime` (WebSocket upgrade, authenticated; project subscriptions; live events and active-user counts) |
+Pushes live events and "active visitors" to dashboards. Connect to `ws://localhost:3001/realtime` (`wss://` in production). Messages are JSON text, at most 4 KiB.
 
-The full specification of each group is written in the phase that implements it.
+**Authentication.** Browsers cannot set an `Authorization` header on a WebSocket, and tokens in URLs leak into logs, so the token goes in the **first message**, within 5 seconds:
+
+```json
+{ "type": "auth", "token": "<access token>" }
+```
+
+Only dashboard access tokens work (never tracking keys). Browsers must connect from an origin listed in `CORS_ORIGINS` (`403` otherwise); clients without an `Origin` header (scripts) are allowed. A connection ends when its access token expires: send a fresh `auth` message (same user) before then to keep it open.
+
+| Client → server | Meaning |
+|---|---|
+| `{"type":"auth","token":"…"}` | Authenticate, or renew with a new token |
+| `{"type":"subscribe","projectId":"<uuid>"}` | Watch a project (max 20 per connection) |
+| `{"type":"unsubscribe","projectId":"<uuid>"}` | Stop watching |
+| `{"type":"ping"}` | Answered with `{"type":"pong"}` |
+
+| Server → client | Meaning |
+|---|---|
+| `{"type":"auth_ok","expiresAt":"…"}` | Authenticated |
+| `{"type":"subscribed","projectId"}` / `{"type":"unsubscribed","projectId"}` | Acknowledgements. A snapshot `active` message follows `subscribed` |
+| `{"type":"active","projectId","windowSeconds","activeVisitors","pages":[{"path","visitors"}]}` | Visitors seen within the project's active window and where they are. Sent on subscribe, soon after new events arrive, and every few seconds **only when it changed** (so it also goes down when visitors leave) |
+| `{"type":"event","projectId","event":{"type","name","path","occurredAt","visitorId","sessionId"}}` | A newly stored event. No properties are ever broadcast. Retried duplicates are not repeated; events more than 10 minutes old (offline queues) are stored but not announced |
+| `{"type":"error","code","message"}` | `INVALID_MESSAGE`, `NOT_FOUND`, `TOO_MANY_SUBSCRIPTIONS`, `TOKEN_EXPIRED`, `INTERNAL_ERROR` |
+
+**Close codes:** `4401` not authenticated / bad token / auth timeout · `4400` invalid message before authenticating · `4408` access token expired · `1008` more than 30 messages in 10 s · `1003` binary data · `1009` message too large · `503` (HTTP, before connecting) server at `REALTIME_MAX_CONNECTIONS`.
+
+**Delivery guarantees.** Live messages are best effort: a slow client skips events (and is disconnected if it falls far behind), and nothing is replayed after a reconnect. Treat the stream as a live view; after (re)connecting, fetch totals from the Analytics endpoints. Messages are only sent after the data is committed.
+
+**Scale limit.** The hub is in-process: it reaches dashboards connected to the same API process. One API instance is the supported setup; several instances would need a shared channel (planned for Phase 9).
+
+---
+
+## Not implemented yet
+
+No new HTTP endpoints are planned for Phases 7-9 (dashboard, mobile SDKs, deployment). The mobile SDKs use `POST /v1/collect` as documented above.

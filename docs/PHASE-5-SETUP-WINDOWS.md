@@ -26,7 +26,7 @@ It fails if any endpoint takes 2 seconds or more. It found one slow query during
 With the API running (`npm run dev`) and some events collected (Phase 3 or 4):
 
 ```powershell
-$api = 'http://localhost:3000'
+$api = 'http://localhost:3001'
 $login = Invoke-RestMethod -Method Post "$api/auth/login" -ContentType 'application/json' `
   -Body (@{ email = 'you@example.com'; password = 'YOUR-PASSWORD' } | ConvertTo-Json)
 $h = @{ Authorization = "Bearer $($login.accessToken)" }

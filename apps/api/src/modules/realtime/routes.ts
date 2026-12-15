@@ -144,9 +144,12 @@ export async function realtimeRoutes(app: FastifyInstance): Promise<void> {
         fail('TOO_MANY_SUBSCRIPTIONS', `At most ${MAX_SUBSCRIPTIONS} projects per connection.`, { projectId });
         return;
       }
+      // Reserve the slot BEFORE awaiting, so a burst of subscribe messages cannot exceed the limit.
+      subscriptions.add(projectId);
       try {
         await getProject(app.db, projectId);
       } catch (error) {
+        subscriptions.delete(projectId);
         if (error instanceof AppError && error.statusCode === 404) {
           fail('NOT_FOUND', 'Project not found.', { projectId });
           return;
@@ -155,8 +158,7 @@ export async function realtimeRoutes(app: FastifyInstance): Promise<void> {
         fail('INTERNAL_ERROR', 'Could not subscribe right now.', { projectId });
         return;
       }
-      if (closed || subscriptions.has(projectId)) return; // closed, or a duplicate raced in while we awaited
-      subscriptions.add(projectId);
+      if (closed || !subscriptions.has(projectId)) return; // closed, or unsubscribed while we awaited
       hub.subscribe(projectId, subscriber);
       send({ type: 'subscribed', projectId });
       await hub.sendSnapshot(projectId, subscriber).catch(() => undefined);

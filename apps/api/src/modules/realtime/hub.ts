@@ -96,7 +96,16 @@ export class RealtimeHub {
   /** Sends the current active snapshot to one subscriber (used right after subscribing). */
   async sendSnapshot(projectId: string, subscriber: Subscriber): Promise<void> {
     const snapshot = await this.loadActive(projectId);
-    if (snapshot) subscriber.send({ type: 'active', projectId, ...snapshot });
+    if (!snapshot) return;
+    const message = { type: 'active', projectId, ...snapshot };
+    const fingerprint = JSON.stringify(snapshot);
+    if (this.lastSent.get(projectId) === fingerprint) {
+      subscriber.send(message); // others already have exactly this
+      return;
+    }
+    // New information: everyone watching gets it, and the periodic refresh will not repeat it.
+    this.lastSent.set(projectId, fingerprint);
+    for (const watcher of this.subscribers.get(projectId) ?? [subscriber]) watcher.send(message);
   }
 
   /** Recompute soon (debounced), so the count follows a burst of events without a query per event. */
